@@ -15,7 +15,7 @@ cur=$(cat "$state/shell" 2>/dev/null)
 # запуск, открытые cava (USR1) и btop (USR2) перечитывают по сигналу, gtk — при смене темы (дёргаем туда-обратно),
 # qt (qtengine.colors из ~/.config/qtengine/config.json) — при следующем запуске. Настоящий файл (не ссылку) не трогаем
 term() {
-    for f in starship.toml fastfetch cava btop gtk-3.0/gtk.css gtk-4.0/gtk.css qtengine.colors; do
+    for f in starship.toml cava btop gtk-3.0/gtk.css gtk-4.0/gtk.css qtengine.colors; do
         [ -e "$q/$1/term/$f" ] || continue
         [ -L "$HOME/.config/$f" ] || [ ! -e "$HOME/.config/$f" ] || continue
         ln -sfn "$q/$1/term/$f" "$HOME/.config/$f"
