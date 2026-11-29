@@ -37,9 +37,9 @@ hl.config({
     },
 })
 
--- ghostty instead of kitty (not installed)
-vars.terminal = "ghostty"
-vars.apps.sysmon = "ghostty --class btop -T btop btop"
+-- kitty: single-instance + hidden prewarm from execs.lua → instant SUPER+Q
+vars.terminal = "kitty -1"
+vars.apps.sysmon = "kitty --class btop -T btop btop"
 
 -- Emoji picker
 hl.bind("SUPER + SHIFT + E", hl.dsp.exec_cmd("rofimoji"), { description = "Emoji picker" })

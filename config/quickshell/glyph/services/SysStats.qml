@@ -67,7 +67,8 @@ Singleton {
         running: true
         command: ["sh", "-c", `for h in /sys/class/hwmon/hwmon*; do echo "hwmon $(cat $h/name) $h"; done
 command -v nvidia-smi >/dev/null && nvidia-smi -L >/dev/null 2>&1 && echo "nvidia $(ls -d /sys/bus/pci/drivers/nvidia/*:* 2>/dev/null | head -1)"
-for c in /sys/class/drm/card*/device; do [ -e "$c/gpu_busy_percent" ] && { echo "card $c $(ls -d $c/hwmon/hwmon* 2>/dev/null | head -1)"; break; }; done`]
+for c in /sys/class/drm/card*/device; do [ -e "$c/gpu_busy_percent" ] && { echo "card $c $(ls -d $c/hwmon/hwmon* 2>/dev/null | head -1)"; break; }; done
+command -v nvidia-smi >/dev/null && nvidia-smi -L >/dev/null 2>&1 || { command -v intel_gpu_top >/dev/null && for c in /sys/class/drm/card*; do [ -e "$c/gt_act_freq_mhz" ] && { echo "i915 $c"; break; }; done; }`]
         stdout: StdioCollector {
             onStreamFinished: {
                 const m = {};
@@ -75,12 +76,32 @@ for c in /sys/class/drm/card*/device; do [ -e "$c/gpu_busy_percent" ] && { echo 
                     const [k, a, b] = l.split(" ");
                     if (k === "hwmon") m[a] = b;
                     else if (k === "nvidia") { root.gpuType = "nvidia"; root.gpuDev = a ?? ""; }
-                    else if (k === "card" && root.gpuType !== "nvidia") { root.gpuType = "drm"; root.card = root.gpuDev = a; root.gpuHwmon = b ?? ""; }
+                    else if (k === "card" && root.gpuType !== "nvidia" && root.gpuType !== "i915") { root.gpuType = "drm"; root.card = root.gpuDev = a; root.gpuHwmon = b ?? ""; }
+                    else if (k === "i915" && !root.gpuType) { root.gpuType = "i915"; root.card = root.gpuDev = a; }
                 }
                 root.hwmons = m;
             }
         }
     }
+    // Intel iGPU: gpu_busy_percent нет — отдачу даёт intel_gpu_top (i915 PMU), один срез раз в 2 с
+    Process {
+        id: igtop
+        command: ["intel_gpu_top", "-J", "-s", "500", "-n", "2"]
+        stdout: StdioCollector {
+            waitForEnd: true
+            onStreamFinished: {
+                try {
+                    const samples = JSON.parse(text.trim());
+                    const engines = samples[samples.length - 1].engines || {};
+                    let busy = 0;
+                    for (const k in engines) busy = Math.max(busy, parseFloat(engines[k].busy) || 0);
+                    root.gpu = Math.min(1, busy / 100);
+                    root.gpuTemp = 0; // у i915 нет hwmon — температура недоступна
+                } catch (e) { root.gpu = 0; }
+            }
+        }
+    }
+
     Process {
         id: nvidia
         command: ["nvidia-smi", "--query-gpu=utilization.gpu,temperature.gpu,memory.used,memory.total", "--format=csv,noheader,nounits"]
@@ -120,7 +141,7 @@ for c in /sys/class/drm/card*/device; do [ -e "$c/gpu_busy_percent" ] && { echo 
     }
 
     // диски меняются медленно — раз на открытие
-    onDetailedChanged: if (detailed) df.running = true
+    onDetailedChanged: { if (detailed) df.running = true; else igtop.running = false; }
     // старт: первый срез cpu, чтобы при первом открытии разница была не с нуля
     Component.onCompleted: sample()
 
@@ -167,6 +188,10 @@ for c in /sys/class/drm/card*/device; do [ -e "$c/gpu_busy_percent" ] && { echo 
         // Спит — значит, простаивает: 0, карту не трогаем
         if (root.read(gpuPm).startsWith("suspend")) { root.gpu = 0; root.gpuTemp = 0; }
         else if (root.gpuType === "nvidia") nvidia.running = true;
+        else if (root.gpuType === "i915") {
+            // igtop обновляет root.gpu сам; перезапускаем срез, когда предыдущий закончил
+            if (!igtop.running) igtop.running = true;
+        }
         else {
             root.gpu = root.num(gpuBusy) / 100;
             root.gpuTemp = root.num(gpuTempF) / 1000;

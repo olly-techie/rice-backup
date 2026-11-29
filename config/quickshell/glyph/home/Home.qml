@@ -316,7 +316,7 @@ PanelWindow {
                     rowSpacing: 22
                     Stat { label: "cpu"; value: Math.round(SysStats.cpu * 100) + "%" }
                     Stat { label: "mem"; value: SysStats.memUsed.toFixed(1) + "G" }
-                    Stat { label: "gpu"; value: Math.round(SysStats.gpuTemp) + "°" }
+                    Stat { label: "gpu"; value: Math.round(SysStats.gpu * 100) + "%" }
                     Stat { label: "disk"; value: Math.round((SysStats.disks[0]?.used ?? 0) * 100) + "%" }
                 }
                 Column {

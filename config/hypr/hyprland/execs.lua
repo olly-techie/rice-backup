@@ -32,12 +32,16 @@ hl.on("hyprland.start", function()
     -- Location provider
     hl.exec_cmd("/usr/libexec/geoclue-2.0/demos/agent")
 
+    -- Bluetooth pairing agent (registers with bluetoothd; required for passkey auth)
+    hl.exec_cmd("blueman-applet")
+
     -- Forward bluetooth media commands to MPRIS
     hl.exec_cmd("mpris-proxy")
 
     -- hypridle поднимает шелл (Rules.idle): тайминги из house rules → ~/.config/demonshot/hypridle.conf
 
-    -- (ghostty не умеет прятать окно при старте, как kitty --start-as=hidden — prewarm выключен)
+    -- фоновый kitty без окна: первый Super+Q тоже открывается мгновенно
+    hl.exec_cmd(vars.terminal .. " --start-as=hidden")
 end)
 
 -- Resizer listener

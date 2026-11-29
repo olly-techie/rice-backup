@@ -20,7 +20,7 @@ return {
     lockCmd                    = rice .. " lock", -- лок текущего шелла; второй не запускает
 
     -- Apps
-    terminal                   = "ghostty",
+    terminal                   = "kitty -1",
     browser                    = "flatpak run com.brave.Browser",
     fileExplorer               = "nautilus",
     audioSettings              = "pavucontrol",
@@ -28,7 +28,7 @@ return {
     -- так что свои — в user.lua: require("variables").apps.editor = "codium". Не установлено — откроется пустой
     -- воркспейс. telegram и spotify ставит install.sh --with
     apps                       = {
-        sysmon        = "ghostty --class=btop -e btop",
+        sysmon        = "kitty --class btop -T btop btop",
         music         = "spicetify watch -s",
         communication = "Telegram",
         todo          = "flatpak run io.github.alainm23.planify",
